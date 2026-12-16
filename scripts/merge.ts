@@ -5,6 +5,7 @@ import semverSort from 'semver/functions/sort';
 
 const outputFilename = 'index.json';
 const mbedtlsHeaderPath = 'deps/LIEF/third-party/mbedtls/include/mbedtls/build_info.h';
+const fetchTimeoutMs = 30_000;
 
 type DependencyVersionMap = {
   [id: string]: string;
@@ -43,7 +44,7 @@ function sortObjectBySemver(input: NodeVersionMap): NodeVersionMap {
 
 function fetchText(url: string): Promise<string> {
   return new Promise((resolve, reject) => {
-    get(url, (res) => {
+    const req = get(url, (res) => {
       if (res.statusCode !== 200) {
         res.resume();
         reject(new Error(`HTTP ${res.statusCode} for ${url}`));
@@ -53,7 +54,11 @@ function fetchText(url: string): Promise<string> {
       res.setEncoding('utf8');
       res.on('data', (chunk) => (body += chunk));
       res.on('end', () => resolve(body));
-    }).on('error', reject);
+      // Without an error listener, a truncated response neither ends nor errors, leaving the promise unsettled.
+      res.on('error', reject);
+    });
+    req.on('error', reject);
+    req.setTimeout(fetchTimeoutMs, () => req.destroy(new Error(`Timed out fetching ${url}`)));
   });
 }
 
