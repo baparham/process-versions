@@ -57,7 +57,15 @@ type DependencyMap = {
   "unicode": string;
   "ngtcp2": string;
   "nghttp3": string;
+  "lief"?: string;
+  "mbedtls"?: string;
 };
 
 type ProcessVersions = { [id: string]: DependencyMap };
 ```
+
+Every value comes from `process.versions` of that Node.js release, except
+`mbedtls`. Node.js compiles Mbed TLS in as part of LIEF (from 25.5.0) but doesn't
+report its version at runtime, so it is read from
+`deps/LIEF/third-party/mbedtls/include/mbedtls/build_info.h` at the matching
+`nodejs/node` release tag.
